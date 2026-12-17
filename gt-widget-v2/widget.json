@@ -1,0 +1,20 @@
+{
+ "skill": "e66b5286.f88f4171",
+ "harness": "1.1",
+ "name": "GT Side Bets",
+ "prompt": "Make my Golden Tee side bets app a widget for my iPhone Home Screen: the par 3s only ($1 each, on the green, closest to the pin and sink the putt, nobody wins it carries over to the next par 3 and into the next game), the $5 game winner (we keep the total score ourselves), several games a night with the money carried over. Players Slap Tickle, Clark Kent, AngyBirdies and Flaky, with who's playing chosen per game. Courses Wisconsin Shores, Neon Palms, Trailing Pines, Caramel Coast, Puesta Del Sol.",
+ "look": {
+  "level": 4,
+  "style": "Neon pot board",
+  "idea": "What rides on the next par 3, and who's up",
+  "hero": "the gold pot for the next par 3",
+  "archetype": "tiles",
+  "palette": "near-black ground, neon green for players and money up, gold for the pot",
+  "type": "default, hero 34 bold, rows 15"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": []
+}
