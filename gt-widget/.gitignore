@@ -1,0 +1,6 @@
+# widget checker output
+*.svg
+.rounds.json
+kept/
+start.js
+index.html
