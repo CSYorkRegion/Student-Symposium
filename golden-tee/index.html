@@ -279,6 +279,13 @@ table.night tr.total td{font-size:17px}
 .chip[aria-pressed="true"] .hcp{color:inherit}
 .step button:disabled{opacity:.35;cursor:default}
 #handicaps{scroll-margin-top:120px}
+.pl.hrow{grid-template-columns:auto minmax(0,1fr)}
+.pl.hrow .hstep{grid-column:1/-1;justify-content:flex-end}
+.hstep{gap:6px}
+.hstep .btn{width:72px;padding:0;font-size:13px}
+.hstep .step{gap:4px}
+.hstep .step button{width:40px;height:40px;font-size:20px}
+.hstep .step output{width:40px;font-size:26px}
 /* tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#030805;border-top:2px solid var(--neon);box-shadow:0 -4px 18px -6px rgba(43,255,106,.5);
   padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -510,10 +517,14 @@ function settle(net,people){
 }
 /* ---------- handicaps: strokes off a player's game score, kept by name from night to night ---------- */
 const MAXHCP=36;
-function hcpOf(name){return Math.max(0,Math.min(MAXHCP,Math.round(+(S.hcp&&S.hcp[avKey(name)])||0)))}
-function hasHcp(){return S.players.some(p=>hcpOf(p.name)>0)}
+// Stored signed: 5 means 5 strokes off (a regular handicap), -19 means a +19 plus handicap (19 strokes added).
+const MAXPLUS=40;
+function hcpOf(name){return Math.max(-MAXPLUS,Math.min(MAXHCP,Math.round(+(S.hcp&&S.hcp[avKey(name)])||0)))}
+function isPlus(name){return hcpOf(name)<0||!!(S.hcpPlus&&S.hcpPlus[avKey(name)])}
+function hasHcp(){return S.players.some(p=>hcpOf(p.name)!==0)}
+function hcpTxt(h){return h>0?strokesTxt(h)+' off':h<0?`+${-h}, ${strokesTxt(-h)} added`:'No handicap'}
 // " (−21, net −25)" after a past winner, " (4 off)" when no score was entered. Older games have neither.
-function winOff(g){const id=Object.keys(g.names||{}).find(k=>g.names[k]===g.winner),n=+(g.hcp&&g.hcp[id])||0;const sc=g.scores&&g.scores[id];return sc!=null?` (${parTxt(sc)}${n?`, net ${parTxt(sc-n)}`:''})`:n?` (${n} off)`:''}
+function winOff(g){const id=Object.keys(g.names||{}).find(k=>g.names[k]===g.winner),n=+(g.hcp&&g.hcp[id])||0;const sc=g.scores&&g.scores[id];return sc!=null?` (${parTxt(sc)}${n?`, net ${parTxt(sc-n)}`:''})`:n?` (${n>0?n+' off':'+'+(-n)})`:''}
 const strokesTxt=n=>n+' stroke'+(n===1?'':'s');
 /* ---------- final scores to par: net = score less handicap, lowest net wins the game ---------- */
 const parTxt=v=>v===0?'E':(v<0?'−':'+')+Math.abs(v);
@@ -576,13 +587,13 @@ function vHole(c){
 function vWinTop(c){
   const P=S.players,each=S.stakes.mode==='each',g=+S.stakes.game||0;
   let h='';
-  if(c.winner)h+=`<div class="winner ${AVATARS[avKey(c.winner.name)]?'has-fig':''}">${avatarFull(c.winner.name)}<div class="k">Game winner · ${money(g)}${each?' from each player':''}</div><div class="wrow">${avatar(c.winner.name,'lg')}<div class="n">${esc(c.winner.name)}</div></div><div class="why">Wins the ${money(g)} game${scoreOf(c.winner.id)!=null?` at ${parTxt(scoreOf(c.winner.id))}`:''}${hcpOf(c.winner.name)?` with ${strokesTxt(hcpOf(c.winner.name))} off${scoreOf(c.winner.id)!=null?`, net ${parTxt(netOf(c.winner))}`:''}`:''}.</div></div>`;
+  if(c.winner)h+=`<div class="winner ${AVATARS[avKey(c.winner.name)]?'has-fig':''}">${avatarFull(c.winner.name)}<div class="k">Game winner · ${money(g)}${each?' from each player':''}</div><div class="wrow">${avatar(c.winner.name,'lg')}<div class="n">${esc(c.winner.name)}</div></div><div class="why">Wins the ${money(g)} game${scoreOf(c.winner.id)!=null?` at ${parTxt(scoreOf(c.winner.id))}`:''}${hcpOf(c.winner.name)?` with ${hcpOf(c.winner.name)>0?strokesTxt(hcpOf(c.winner.name))+' off':'a +'+(-hcpOf(c.winner.name))+' handicap'}${scoreOf(c.winner.id)!=null?`, net ${parTxt(netOf(c.winner))}`:''}`:''}.</div></div>`;
   else if(S.gameWin==='tie')h+=`<div class="winner pending"><div class="k">No game winner</div><div class="n">Push</div><div class="why">Nobody collects the ${money(g)} game. Par 3 money still counts.</div></div>`;
   else if(finals().best.length>1)h+=`<div class="winner pending"><div class="k">Tied at ${hasHcp()?'net ':''}${parTxt(finals().low)}</div><div class="n">Tiebreak</div><div class="why">${finals().best.map(p=>esc(p.name)).join(' and ')} tied. Most Greatest Shot points wins, then most Golden Tee points. Tap the winner below.</div></div>`;
   else h+=`<div class="winner pending"><div class="k">Game in progress</div><div class="n">Who won?</div><div class="why">Enter the final scores below once you've finished 18. Par 3 money is already counted.</div></div>`;
   return h;
 }
-function netLine(p){const v=scoreOf(p.id),n=hcpOf(p.name);return (n?strokesTxt(n)+' off':'No handicap')+(v!=null?` · <b class="net">net ${parTxt(v-n)}</b>`:'')}
+function netLine(p){const v=scoreOf(p.id),n=hcpOf(p.name);return hcpTxt(n)+(v!=null?` · <b class="net">net ${parTxt(v-n)}</b>`:'')}
 function vScores(){
   return `<h3>Final scores</h3><div class="panel" style="padding:0">${S.players.map((p,k)=>{const f=S.fs[p.id]||{};return `<div class="pl">${avatar(p.name)}<div class="who"><div class="name">${esc(p.name)}</div><div class="meta" id="net-${p.id}">${netLine(p)}</div></div>
     <div class="fsin"><button class="btn" id="sg-${p.id}" data-sign="${p.id}" aria-label="${esc(p.name)} is ${f.over?'over':'under'} par. Tap to switch">${f.over?'Over':'Under'}</button><input class="txt num" id="fs-${p.id}" data-fs="${p.id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="${k<S.players.length-1?'next':'done'}" placeholder="–" value="${f.v==null?'':f.v}" aria-label="${esc(p.name)} final score, strokes ${f.over?'over':'under'} par"></div></div>`}).join('')}</div>
@@ -727,9 +738,10 @@ function vSetup(){
   h+=`<form class="row" id="addForm"><input class="txt" id="newName" placeholder="Add a player" maxlength="24" autocomplete="off"><button class="btn primary" type="submit">Add</button></form></div>`;
 
   if(P.length){
-    h+='<h2 id="handicaps">Handicaps</h2><p class="note">Strokes off each player\'s score for the game bet. Par 3s aren\'t affected. These stay set until you change them.</p><div class="panel" style="padding:0">';
-    P.forEach(p=>{const v=hcpOf(p.name);h+=`<div class="pl">${avatar(p.name)}<div class="who"><div class="name">${esc(p.name)}</div><div class="meta">${v?strokesTxt(v)+' off':'No handicap'}</div></div>
-      <div class="step"><button id="hm-${p.id}" data-hcp="${p.id}" data-by="-1" aria-label="One less stroke for ${esc(p.name)}" ${v<=0?'disabled':''}>−</button><output class="num ${v?'':'empty'}">${v}</output><button id="hp-${p.id}" data-hcp="${p.id}" data-by="1" aria-label="One more stroke for ${esc(p.name)}" ${v>=MAXHCP?'disabled':''}>+</button></div></div>`});
+    h+='<h2 id="handicaps">Handicaps</h2><p class="note">For the game bet only. A regular handicap takes strokes off a score. A plus handicap, like +19 in Golden Tee, adds strokes. Par 3s aren\'t affected. These stay set until you change them.</p><div class="panel" style="padding:0">';
+    P.forEach(p=>{const v=hcpOf(p.name),m=Math.abs(v),pl=isPlus(p.name);h+=`<div class="pl hrow">${avatar(p.name)}<div class="who"><div class="name">${esc(p.name)}</div><div class="meta">${hcpTxt(v)}</div></div>
+      <div class="fsin hstep"><button class="btn" id="hs-${p.id}" data-hsign="${p.id}" aria-label="${esc(p.name)} has a ${pl?'plus':'regular'} handicap. Tap to switch">${pl?'Plus':'Regular'}</button>
+      <div class="step"><button id="hm-${p.id}" data-hcp="${p.id}" data-by="-1" aria-label="One less for ${esc(p.name)}" ${m<=0?'disabled':''}>−</button><output class="num ${m?'':'empty'}">${pl&&m?'+':''}${m}</output><button id="hp-${p.id}" data-hcp="${p.id}" data-by="1" aria-label="One more for ${esc(p.name)}" ${m>=(pl?MAXPLUS:MAXHCP)?'disabled':''}>+</button></div></div></div>`});
     h+='</div>';
   }
   h+=`<h2>The bet</h2><div class="panel stack">
@@ -739,7 +751,7 @@ function vSetup(){
       <option value="each" ${S.stakes.mode==='each'?'selected':''}>Every other player pays the winner that amount</option>
       <option value="pot" ${S.stakes.mode==='pot'?'selected':''}>Winner collects that amount total, split among the others</option></select></label>
     <label class="row" style="gap:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="stCarry" data-stake="carryP3" ${S.stakes.carryP3!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--felt)"> Unclaimed par 3 money rolls into the next game</label>
-    <ol class="rules"><li>Lowest score after 18 wins the game, after taking off handicap strokes.</li><li>Tied? Most Greatest Shot points wins. Nobody has any, or still tied? Most Golden Tee points wins.</li><li>Par 3s: land on the green, be closest to the pin and sink the putt. Nobody does it, the money carries to the next par 3.</li></ol>
+    <ol class="rules"><li>Lowest net score after 18 wins the game: a regular handicap takes strokes off, a plus handicap adds them.</li><li>Tied? Most Greatest Shot points wins. Nobody has any, or still tied? Most Golden Tee points wins.</li><li>Par 3s: land on the green, be closest to the pin and sink the putt. Nobody does it, the money carries to the next par 3.</li></ol>
     </div>`;
 
   h+=`<h2>Round</h2><div class="panel stack"><p class="note" style="margin:0">Game ${S.night.games.length+1} tonight${S.night.games.length?` · ${S.night.games.length} recorded`:''}. Track who wins each par 3 on the Par 3s screen, then enter the final scores on Payout.</p>
@@ -828,7 +840,8 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if(d.tab){boardSel=null;S.tab=d.tab;armed=null;commit();window.scrollTo(0,0);return}
   if(d.goto){S.tab=d.goto;commit();const to=d.to&&document.getElementById(d.to);if(to)to.scrollIntoView();else window.scrollTo(0,0);return}
-  if(d.hcp){const p=S.players.find(p=>p.id===d.hcp);if(p){S.hcp[avKey(p.name)]=Math.max(0,Math.min(MAXHCP,hcpOf(p.name)+(+d.by)));settleScores();commit();const b=document.getElementById(t.id);if(b&&!b.disabled)b.focus({preventScroll:true})}return}
+  if(d.hsign){const p=S.players.find(p=>p.id===d.hsign);if(p){const k=avKey(p.name),m=Math.abs(hcpOf(p.name)),pl=!isPlus(p.name);S.hcpPlus=S.hcpPlus||{};S.hcpPlus[k]=pl;S.hcp[k]=pl?-Math.min(m,MAXPLUS):Math.min(m,MAXHCP);settleScores();commit()}return}
+  if(d.hcp){const p=S.players.find(p=>p.id===d.hcp);if(p){const pl=isPlus(p.name),m=Math.max(0,Math.min(pl?MAXPLUS:MAXHCP,Math.abs(hcpOf(p.name))+(+d.by)));S.hcp[avKey(p.name)]=pl?-m:m;settleScores();commit();const b=document.getElementById(t.id);if(b&&!b.disabled)b.focus({preventScroll:true})}return}
   if(d.drum){spinTo(Math.round(drumPos-0.5)+0.5+(+d.drum));return}
   if(d.course){
     if(dragJustEnded)return;
