@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>GT Side Bets</title>
+<meta name="claude:search" content="A Golden Tee side bet scorecard for a night of games. Record who wins each par 3 with carryovers, set player handicaps, enter final scores so the lowest net score wins the game, and see who owes what. Dark arcade look with neon green and gold, course cards, action figure players and a money leaderboard.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,700;1,800&family=Inter:wght@400;500;600;700&display=swap">
@@ -215,7 +216,7 @@ label.fld{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:
 .winner .figure{position:absolute;right:2%;top:10px;bottom:0;height:calc(100% - 10px);width:auto;max-width:44%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35));pointer-events:none}
 .winner.has-fig .wrow .av{display:none}
 .av img{object-fit:cover}
-.av:has(img){background:var(--felt)}
+.av:has(img){background:#ffffff}
 /* night tally */
 table.night th{vertical-align:bottom;padding:8px 6px}
 table.night th .av{margin:0 auto}
@@ -267,6 +268,17 @@ table.night tr.total td{font-size:17px}
 .p3box.won{border-color:var(--neon);box-shadow:0 0 14px -4px rgba(43,255,106,.6)}
 .p3st{display:block;margin-top:10px;font-size:13px;font-weight:700}
 .p3st.ok{color:var(--good)}
+/* final scores */
+.fsin{display:flex;gap:6px;align-items:center}
+.fsin .btn{padding:0;width:62px;font-size:14px}
+.fsin input.txt{width:64px;text-align:center;font-family:var(--display);font-weight:800;font-size:26px;padding:4px}
+.net{color:var(--gold)}
+@media (max-width:380px){.fsin .btn{width:54px;font-size:13px}.fsin input.txt{width:54px}}
+/* handicaps */
+.hcp{font-family:var(--display);font-weight:800;font-size:18px;color:var(--gold);line-height:1}
+.chip[aria-pressed="true"] .hcp{color:inherit}
+.step button:disabled{opacity:.35;cursor:default}
+#handicaps{scroll-margin-top:120px}
 /* tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#030805;border-top:2px solid var(--neon);box-shadow:0 -4px 18px -6px rgba(43,255,106,.5);
   padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -319,9 +331,10 @@ const AVATARS={
   'angy birdies':{head:'avatars/angybirdies-head.webp',full:'avatars/angybirdies.webp'},
   'clark kent':{head:'avatars/clark-kent-head.webp',full:'avatars/clark-kent.webp'},
   'slap tickle':{head:'avatars/slap-tickle-head.webp',full:'avatars/slap-tickle.webp'},
-  'flaky':{head:'avatars/flaky-head.webp',full:'avatars/flaky.webp'}
+  'flaky':{head:'avatars/flaky-head.webp',full:'avatars/flaky.webp'},
+  'davie':{head:'avatars/davie-head.webp',full:'avatars/davie.webp'}
 };
-const ROSTER=['AngyBirdies','Clark Kent','Slap Tickle','Flaky'];
+const ROSTER=['AngyBirdies','Clark Kent','Slap Tickle','Flaky','Davie'];
 const avKey=n=>String(n||'').trim().toLowerCase().replace(/\s+/g,' ');
 function avatarFull(name){const a=AVATARS[avKey(name)];return a?`<img class="figure" src="${a.full}" alt="">`:''}
 function avatar(name,size){
@@ -411,7 +424,7 @@ const money=v=>(v<0?'−':'')+'$'+(Math.abs(v)%1?Math.abs(v).toFixed(2):Math.abs
 
 function blank(players){
   const s={players:[],pars:DEFAULT_PARS.slice(),strokes:{},p3:Array(18).fill(null),gs:{},gt:{},
-    stakes:{game:5,par3:1,mode:'each',carryP3:true},hole:0,tab:'setup',sample:false,course:null,night:{games:[]},potIn:0,gameWin:null};
+    stakes:{game:5,par3:1,mode:'each',carryP3:true},hole:0,tab:'setup',sample:false,course:null,night:{games:[]},potIn:0,gameWin:null,hcp:{},fs:{}};
   (players||[]).forEach(n=>addPlayer(s,n));
   return s;
 }
@@ -430,7 +443,7 @@ try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
 if(!S&&window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.S)S=window.claude.hot.data.S;
 if(!S||!S.players)S=sample();
 if(S.gameWin===undefined)S.gameWin=null;
-S.night=S.night||{games:[]};applyLibToRound();S.potIn=+S.potIn||0;if(S.stakes.carryP3==null)S.stakes.carryP3=true;
+S.hcp=S.hcp||{};S.fs=S.fs||{};S.night=S.night||{games:[]};applyLibToRound();S.potIn=+S.potIn||0;if(S.stakes.carryP3==null)S.stakes.carryP3=true;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 if(window.claude&&window.claude.hot&&window.claude.hot.snapshot){try{window.claude.hot.snapshot(()=>({S}))}catch(e){}}
 
@@ -481,10 +494,10 @@ function finishGame(){
   const c=compute(),names={};S.players.forEach(p=>names[p.id]=p.name);
   const out=carryOut();
   if(!S.night.date)S.night.date=new Date().toISOString();
-  S.night.games.push({n:S.night.games.length+1,course:S.course,winner:c.winner?c.winner.name:null,complete:c.complete,names,net:c.net,p3:Object.fromEntries(S.players.map(p=>{const u=+S.stakes.par3||0,n=S.players.length,won=c.skins[p.id]*u*(S.stakes.mode==='each'?n-1:1);return [p.id,{holes:c.wins[p.id],won:Math.round(won*100)/100}]})),sample:!!S.sample||undefined});
+  S.night.games.push({n:S.night.games.length+1,course:S.course,winner:c.winner?c.winner.name:null,complete:c.complete,names,net:c.net,scores:Object.fromEntries(S.players.filter(p=>scoreOf(p.id)!=null).map(p=>[p.id,scoreOf(p.id)])),hcp:Object.fromEntries(S.players.map(p=>[p.id,hcpOf(p.name)])),p3:Object.fromEntries(S.players.map(p=>{const u=+S.stakes.par3||0,n=S.players.length,won=c.skins[p.id]*u*(S.stakes.mode==='each'?n-1:1);return [p.id,{holes:c.wins[p.id],won:Math.round(won*100)/100}]})),sample:!!S.sample||undefined});
   S.potIn=S.stakes.carryP3!==false?out:0;
   S.players.forEach(p=>{S.strokes[p.id]=Array(18).fill(null);S.gs[p.id]=0;S.gt[p.id]=0});
-  S.p3=Array(18).fill(null);S.hole=0;S.gameWin=null;S.sample=false;
+  S.p3=Array(18).fill(null);S.hole=0;S.gameWin=null;S.fs={};S.auto=false;S.sample=false;
   saveNight();
 }
 function settle(net,people){
@@ -495,16 +508,38 @@ function settle(net,people){
   while(i<db.length&&j<cr.length){const a=Math.min(db[i].v,cr[j].v);out.push({from:db[i].p,to:cr[j].p,amt:Math.round(a*100)/100});db[i].v-=a;cr[j].v-=a;if(db[i].v<0.005)i++;if(cr[j].v<0.005)j++}
   return out;
 }
+/* ---------- handicaps: strokes off a player's game score, kept by name from night to night ---------- */
+const MAXHCP=36;
+function hcpOf(name){return Math.max(0,Math.min(MAXHCP,Math.round(+(S.hcp&&S.hcp[avKey(name)])||0)))}
+function hasHcp(){return S.players.some(p=>hcpOf(p.name)>0)}
+// " (−21, net −25)" after a past winner, " (4 off)" when no score was entered. Older games have neither.
+function winOff(g){const id=Object.keys(g.names||{}).find(k=>g.names[k]===g.winner),n=+(g.hcp&&g.hcp[id])||0;const sc=g.scores&&g.scores[id];return sc!=null?` (${parTxt(sc)}${n?`, net ${parTxt(sc-n)}`:''})`:n?` (${n} off)`:''}
+const strokesTxt=n=>n+' stroke'+(n===1?'':'s');
+/* ---------- final scores to par: net = score less handicap, lowest net wins the game ---------- */
+const parTxt=v=>v===0?'E':(v<0?'−':'+')+Math.abs(v);
+function scoreOf(id){const f=S.fs[id];return !f||f.v==null?null:f.v===0?0:f.over?f.v:-f.v}
+function netOf(p){const v=scoreOf(p.id);return v==null?null:v-hcpOf(p.name)}
+function finals(){
+  const P=S.players,all=P.length>1&&P.every(p=>scoreOf(p.id)!=null),low=all?Math.min(...P.map(netOf)):null;
+  return {all,low,count:P.filter(p=>scoreOf(p.id)!=null).length,best:all?P.filter(p=>netOf(p)===low):[]};
+}
+// Runs when a score, a handicap or the players change. S.auto marks a winner picked by the scores, not by hand.
+function settleScores(){
+  const F=finals();
+  if(F.best.length===1){S.gameWin=F.best[0].id;S.auto=true}
+  else if(S.auto||(F.all&&S.gameWin!=='tie'&&!F.best.some(p=>p.id===S.gameWin))){S.gameWin=null;S.auto=false}
+}
 function nameOf(id){const p=S.players.find(p=>p.id===id);return p?p.name:'?'}
 /* ---------- render ---------- */
-function render(){
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
-  const c=compute();
-  // header leader
+function headerLead(c){
   const lc=$('#leadchip');
   if(S.players.length<2)lc.innerHTML='';
   else if(c.winner)lc.innerHTML=`${avatar(c.winner.name,'sm')}<div><span>Winner</span>${esc(c.winner.name)}</div>`;
   else{const L=c.order[0];lc.innerHTML=c.net[L.id]>0?`${avatar(L.name,'sm')}<div><span>Up this game</span>${esc(L.name)} +${money(c.net[L.id])}</div>`:''}
+}
+function render(){
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.tab?'page':'false'));
+  const c=compute();headerLead(c);
   const app=$('#app');
   let h='';
   if(S.sample)h+=`<div class="banner"><span><b>Sample round.</b> These are example results so you can see how it works.</span><button class="btn primary" data-act="fresh">Start my round</button></div>`;
@@ -538,18 +573,35 @@ function vHole(c){
   return h;
 }
 
-function vResults(c){
+function vWinTop(c){
   const P=S.players,each=S.stakes.mode==='each',g=+S.stakes.game||0;
   let h='';
-  if(c.winner)h+=`<div class="winner ${AVATARS[avKey(c.winner.name)]?'has-fig':''}">${avatarFull(c.winner.name)}<div class="k">Game winner · ${money(g)}${each?' from each player':''}</div><div class="wrow">${avatar(c.winner.name,'lg')}<div class="n">${esc(c.winner.name)}</div></div><div class="why">Wins the ${money(g)} game.</div></div>`;
+  if(c.winner)h+=`<div class="winner ${AVATARS[avKey(c.winner.name)]?'has-fig':''}">${avatarFull(c.winner.name)}<div class="k">Game winner · ${money(g)}${each?' from each player':''}</div><div class="wrow">${avatar(c.winner.name,'lg')}<div class="n">${esc(c.winner.name)}</div></div><div class="why">Wins the ${money(g)} game${scoreOf(c.winner.id)!=null?` at ${parTxt(scoreOf(c.winner.id))}`:''}${hcpOf(c.winner.name)?` with ${strokesTxt(hcpOf(c.winner.name))} off${scoreOf(c.winner.id)!=null?`, net ${parTxt(netOf(c.winner))}`:''}`:''}.</div></div>`;
   else if(S.gameWin==='tie')h+=`<div class="winner pending"><div class="k">No game winner</div><div class="n">Push</div><div class="why">Nobody collects the ${money(g)} game. Par 3 money still counts.</div></div>`;
-  else h+=`<div class="winner pending"><div class="k">Game in progress</div><div class="n">Who won?</div><div class="why">Pick the winner below once you've finished 18. Par 3 money is already counted.</div></div>`;
-  h+=`<h3>Game winner · ${money(g)}${each?' each':''}</h3><div class="panel"><p class="note" style="margin-top:0">Lowest score after 18. Tied? Most Greatest Shot points, then most Golden Tee points.</p>
-    <div class="chips">${P.map(p=>`<button class="chip pchip" data-gamewin="${p.id}" aria-pressed="${S.gameWin===p.id}">${avatar(p.name,'sm')}${esc(p.name)}</button>`).join('')}
-    <button class="chip carry" data-gamewin="tie" aria-pressed="${S.gameWin==='tie'}">Tie — no game money</button></div></div>`;
-  h+='<div id="moneyOut">'+vMoney(c)+'</div>';
-  h+=nightButtons(c);
+  else if(finals().best.length>1)h+=`<div class="winner pending"><div class="k">Tied at ${hasHcp()?'net ':''}${parTxt(finals().low)}</div><div class="n">Tiebreak</div><div class="why">${finals().best.map(p=>esc(p.name)).join(' and ')} tied. Most Greatest Shot points wins, then most Golden Tee points. Tap the winner below.</div></div>`;
+  else h+=`<div class="winner pending"><div class="k">Game in progress</div><div class="n">Who won?</div><div class="why">Enter the final scores below once you've finished 18. Par 3 money is already counted.</div></div>`;
   return h;
+}
+function netLine(p){const v=scoreOf(p.id),n=hcpOf(p.name);return (n?strokesTxt(n)+' off':'No handicap')+(v!=null?` · <b class="net">net ${parTxt(v-n)}</b>`:'')}
+function vScores(){
+  return `<h3>Final scores</h3><div class="panel" style="padding:0">${S.players.map((p,k)=>{const f=S.fs[p.id]||{};return `<div class="pl">${avatar(p.name)}<div class="who"><div class="name">${esc(p.name)}</div><div class="meta" id="net-${p.id}">${netLine(p)}</div></div>
+    <div class="fsin"><button class="btn" id="sg-${p.id}" data-sign="${p.id}" aria-label="${esc(p.name)} is ${f.over?'over':'under'} par. Tap to switch">${f.over?'Over':'Under'}</button><input class="txt num" id="fs-${p.id}" data-fs="${p.id}" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="${k<S.players.length-1?'next':'done'}" placeholder="–" value="${f.v==null?'':f.v}" aria-label="${esc(p.name)} final score, strokes ${f.over?'over':'under'} par"></div></div>`}).join('')}</div>
+    <p class="note">Strokes under or over par after 18. Enter 0 for even par.</p><button class="btn ghost small" data-goto="setup" data-to="handicaps">${hasHcp()?'Change handicaps':'Add handicaps'}</button>`;
+}
+function vPick(c){
+  const P=S.players,each=S.stakes.mode==='each',g=+S.stakes.game||0;let h='';
+  h+=`<h3>Game winner · ${money(g)}${each?' each':''}</h3><div class="panel"><p class="note" style="margin-top:0">${finals().all?(finals().best.length>1?'Tied, so tap the winner.':'Picked from the scores. Tap someone else to overrule it.'):hasHcp()?'Picked for you once every score is in, or tap the winner yourself. <b style="color:var(--gold)">Lowest net score wins.</b>':'Picked for you once every score is in, or tap the winner yourself.'}</p>
+    <div class="chips">${P.map(p=>`<button class="chip pchip" data-gamewin="${p.id}" aria-pressed="${S.gameWin===p.id}">${avatar(p.name,'sm')}${esc(p.name)}${finals().all?`<span class="hcp num" aria-label="net ${parTxt(netOf(p))}">${parTxt(netOf(p))}</span>`:''}</button>`).join('')}
+    <button class="chip carry" data-gamewin="tie" aria-pressed="${S.gameWin==='tie'}">Tie — no game money</button></div></div>`;
+  return h;
+}
+function vResults(c){
+  return `<div id="winTop">${vWinTop(c)}</div>${vScores()}<div id="winPick">${vPick(c)}</div><div id="moneyOut">${vMoney(c)}</div><div id="nextOut">${nightButtons(c)}</div>`;
+}
+function refreshResults(){ // everything on Payout but the score boxes, so typing keeps its place
+  const c=compute();headerLead(c);
+  $('#winTop').innerHTML=vWinTop(c);$('#winPick').innerHTML=vPick(c);$('#moneyOut').innerHTML=vMoney(c);$('#nextOut').innerHTML=nightButtons(c);
+  S.players.forEach(p=>{const e=document.getElementById('net-'+p.id);if(e)e.innerHTML=netLine(p)});
 }
 function nightButtons(c){
   const N=S.night.games.length+1,live=anyScores();
@@ -558,7 +610,7 @@ function nightButtons(c){
   if(live){
     const carry=S.stakes.carryP3!==false?carryOut():0;
     h+=`<p class="note" style="margin:0">Adds this game to tonight's tally and clears the par 3s and game winner. Same players, same course${carry?`, and ${money(carry*(+S.stakes.par3||0))}${S.stakes.mode==='each'?' each':''} of unclaimed par 3 money rolls into game ${N+1}`:''}.</p>`;
-    h+=`<button class="btn primary ${armed==='next'?'armed':''}" data-act="next">${armed==='next'?'No game winner picked. Tap again to record it with no game money':`Finish game ${N} · start game ${N+1}`}</button>`;
+    h+=`<button class="btn primary ${armed==='next'?'armed':''}" data-act="next">${armed==='next'?'No game winner yet. Tap again to record it with no game money':`Finish game ${N} · start game ${N+1}`}</button>`;
   }else h+=`<p class="note" style="margin:0">Game ${N} is ready. Record the par 3s on the Par 3s screen.</p>`;
   if(S.night.games.length||live)h+=`<button class="btn danger ${armed==='night'?'armed':''}" data-act="night">${armed==='night'?'Tap again: clear tonight\'s tally':'End the night & start fresh'}</button>`;
   return h+'</div>';
@@ -584,7 +636,7 @@ function vMoney(c){
   if(multi){
     const amt=v=>`<span class="${v>0?'pos-amt':v<0?'neg-amt':'muted'}">${v>0?'+':''}${money(v)}</span>`;
     h+=`<h3>Tonight · ${T.G.length+(T.live?1:0)} game${T.G.length+(T.live?1:0)===1?'':'s'}</h3><div class="tablewrap"><table class="night"><thead><tr><th style="text-align:left">Game</th>${T.ids.map(id=>`<th>${avatar(T.names[id],'sm')}<div class="pn">${esc(T.names[id])}</div></th>`).join('')}</tr></thead><tbody>`;
-    T.G.forEach(g=>{const co=courseOf(g.course);h+=`<tr><td class="gl"><b>Game ${g.n}</b><small>${co?esc(co.name):'No course'}${g.winner?' · '+esc(g.winner)+' won':g.complete?' · tie':' · unfinished'}</small></td>${T.ids.map(id=>`<td>${g.net[id]==null?'<span class="muted">–</span>':amt(g.net[id])}</td>`).join('')}</tr>`});
+    T.G.forEach(g=>{const co=courseOf(g.course);h+=`<tr><td class="gl"><b>Game ${g.n}</b><small>${co?esc(co.name):'No course'}${g.winner?' · '+esc(g.winner)+' won'+winOff(g):g.complete?' · tie':' · unfinished'}</small></td>${T.ids.map(id=>`<td>${g.net[id]==null?'<span class="muted">–</span>':amt(g.net[id])}</td>`).join('')}</tr>`});
     if(T.live)h+=`<tr class="now"><td class="gl"><b>Game ${T.G.length+1}</b><small>${c.complete?'Winner picked, not recorded':'In progress'}</small></td>${T.ids.map(id=>`<td>${c.net[id]==null?'<span class="muted">–</span>':amt(c.net[id])}</td>`).join('')}</tr>`;
     h+=`<tr class="sum total"><td class="gl">Night</td>${T.ids.map(id=>`<td>${amt(T.tot[id])}</td>`).join('')}</tr></tbody></table></div>`;
   }
@@ -658,7 +710,7 @@ function vBoard(){
     const courses=[...new Set((n.games||[]).map(g=>courseOf(g.course)).filter(Boolean).map(c=>c.name))];
     h+=`<div class="panel night-card"><div class="nh"><div><b>${fmtDate(n.date)}</b><small>${(n.games||[]).length} game${(n.games||[]).length===1?'':'s'}${courses.length?' · '+esc(courses.join(', ')):''}</small></div>${n.sample?'<span class="tag">Sample</span>':n.current||!n.ended?'<span class="tag under">Tonight</span>':''}</div>
       <div class="nrows">${names.map(nm=>`<div class="nr ${top>0&&tot[nm]===top?'top':''}">${avatar(nm,'sm')}<span>${esc(nm)}${top>0&&tot[nm]===top?' <em>Big winner</em>':''}</span>${amt(tot[nm])}</div>`).join('')}</div>
-      <div class="games">${(n.games||[]).map(g=>{const co=courseOf(g.course);return `<div>Game ${g.n}${co?' · '+esc(co.name):''} · ${g.winner?esc(g.winner)+' won':g.complete?'tie':'unfinished'}</div>`}).join('')}</div>
+      <div class="games">${(n.games||[]).map(g=>{const co=courseOf(g.course);return `<div>Game ${g.n}${co?' · '+esc(co.name):''} · ${g.winner?esc(g.winner)+' won'+winOff(g):g.complete?'tie':'unfinished'}</div>`}).join('')}</div>
       ${n.current||n.sample?'':`<button class="btn ghost danger small ${armed==='del-'+n.id?'armed':''}" data-delnight="${n.id}">${armed==='del-'+n.id?'Tap again to delete this night':'Delete night'}</button>`}</div>`;
   });
   return h+'</div>';
@@ -674,6 +726,12 @@ function vSetup(){
   if(regs.length)h+=`<div class="seg-label" style="margin-top:6px">Regulars · tap to add</div><div class="regulars">${regs.map(n=>`<button class="chip" data-addreg="${esc(n)}">${avatar(n,'sm')}${esc(n)}</button>`).join('')}</div>`;
   h+=`<form class="row" id="addForm"><input class="txt" id="newName" placeholder="Add a player" maxlength="24" autocomplete="off"><button class="btn primary" type="submit">Add</button></form></div>`;
 
+  if(P.length){
+    h+='<h2 id="handicaps">Handicaps</h2><p class="note">Strokes off each player\'s score for the game bet. Par 3s aren\'t affected. These stay set until you change them.</p><div class="panel" style="padding:0">';
+    P.forEach(p=>{const v=hcpOf(p.name);h+=`<div class="pl">${avatar(p.name)}<div class="who"><div class="name">${esc(p.name)}</div><div class="meta">${v?strokesTxt(v)+' off':'No handicap'}</div></div>
+      <div class="step"><button id="hm-${p.id}" data-hcp="${p.id}" data-by="-1" aria-label="One less stroke for ${esc(p.name)}" ${v<=0?'disabled':''}>−</button><output class="num ${v?'':'empty'}">${v}</output><button id="hp-${p.id}" data-hcp="${p.id}" data-by="1" aria-label="One more stroke for ${esc(p.name)}" ${v>=MAXHCP?'disabled':''}>+</button></div></div>`});
+    h+='</div>';
+  }
   h+=`<h2>The bet</h2><div class="panel stack">
     <div class="grid2"><label class="fld">Game winner<input class="txt num" type="number" inputmode="decimal" min="0" step="0.5" id="stGame" data-stake="game" value="${S.stakes.game}"></label>
     <label class="fld">Each par 3<input class="txt num" type="number" inputmode="decimal" min="0" step="0.5" id="stP3" data-stake="par3" value="${S.stakes.par3}"></label></div>
@@ -681,10 +739,10 @@ function vSetup(){
       <option value="each" ${S.stakes.mode==='each'?'selected':''}>Every other player pays the winner that amount</option>
       <option value="pot" ${S.stakes.mode==='pot'?'selected':''}>Winner collects that amount total, split among the others</option></select></label>
     <label class="row" style="gap:10px;font-size:14px;cursor:pointer"><input type="checkbox" id="stCarry" data-stake="carryP3" ${S.stakes.carryP3!==false?'checked':''} style="width:22px;height:22px;accent-color:var(--felt)"> Unclaimed par 3 money rolls into the next game</label>
-    <ol class="rules"><li>Lowest score after 18 wins the game.</li><li>Tied? Most Greatest Shot points wins. Nobody has any, or still tied? Most Golden Tee points wins.</li><li>Par 3s: land on the green, be closest to the pin and sink the putt. Nobody does it, the money carries to the next par 3.</li></ol>
+    <ol class="rules"><li>Lowest score after 18 wins the game, after taking off handicap strokes.</li><li>Tied? Most Greatest Shot points wins. Nobody has any, or still tied? Most Golden Tee points wins.</li><li>Par 3s: land on the green, be closest to the pin and sink the putt. Nobody does it, the money carries to the next par 3.</li></ol>
     </div>`;
 
-  h+=`<h2>Round</h2><div class="panel stack"><p class="note" style="margin:0">Game ${S.night.games.length+1} tonight${S.night.games.length?` · ${S.night.games.length} recorded`:''}. Track who wins each par 3 on the Par 3s screen, then pick the game winner on Payout.</p>
+  h+=`<h2>Round</h2><div class="panel stack"><p class="note" style="margin:0">Game ${S.night.games.length+1} tonight${S.night.games.length?` · ${S.night.games.length} recorded`:''}. Track who wins each par 3 on the Par 3s screen, then enter the final scores on Payout.</p>
     <div class="row" style="flex-wrap:wrap">
     <button class="btn primary" data-goto="hole">Go to par 3s</button>
     ${anyScores()?`<button class="btn ${armed==='next'?'armed':''}" data-act="next">${armed==='next'?'Not finished. Tap again to record it':`Finish game ${S.night.games.length+1} · next game`}</button>`:''}
@@ -757,7 +815,7 @@ function bindDrum(wrap){
   wrap.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){spinTo(Math.round(drumPos-0.5)-0.5);e.preventDefault()}if(e.key==='ArrowRight'){spinTo(Math.round(drumPos-0.5)+1.5);e.preventDefault()}});
 }
 window.addEventListener('resize',()=>layoutDrum());
-function anyScores(){return S.gameWin!=null||S.p3.some(v=>v!=null)}
+function anyScores(){return S.gameWin!=null||S.players.some(p=>scoreOf(p.id)!=null)||S.p3.some(v=>v!=null)}
 
 /* ---------- events ---------- */
 let armed=null,armTimer=null;
@@ -769,7 +827,8 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const d=t.dataset;
   if(d.tab){boardSel=null;S.tab=d.tab;armed=null;commit();window.scrollTo(0,0);return}
-  if(d.goto){S.tab=d.goto;commit();window.scrollTo(0,0);return}
+  if(d.goto){S.tab=d.goto;commit();const to=d.to&&document.getElementById(d.to);if(to)to.scrollIntoView();else window.scrollTo(0,0);return}
+  if(d.hcp){const p=S.players.find(p=>p.id===d.hcp);if(p){S.hcp[avKey(p.name)]=Math.max(0,Math.min(MAXHCP,hcpOf(p.name)+(+d.by)));settleScores();commit();const b=document.getElementById(t.id);if(b&&!b.disabled)b.focus({preventScroll:true})}return}
   if(d.drum){spinTo(Math.round(drumPos-0.5)+0.5+(+d.drum));return}
   if(d.course){
     if(dragJustEnded)return;
@@ -778,25 +837,26 @@ document.addEventListener('click',e=>{
     if(anyScores()&&armed!=='course-'+d.course){arm('course-'+d.course);render();return}
     armed=null;S.course=d.course;S.pars=courseData(d.course).pars;S.p3=S.p3.map((w,i)=>S.pars[i]===3?w:null);commit();return}
   if(d.p3){const i=+d.h;S.p3[i]=S.p3[i]===d.p3?null:d.p3;commit();return}
-  if(d.gamewin){S.gameWin=S.gameWin===d.gamewin?null:d.gamewin;commit();return}
-  if(d.addreg){leaveSample();addPlayer(S,d.addreg);commit();return}
+  if(d.sign){const f=S.fs[d.sign]=S.fs[d.sign]||{v:null};f.over=!f.over;leaveSample();settleScores();commit();return}
+  if(d.gamewin){S.auto=false;S.gameWin=S.gameWin===d.gamewin?null:d.gamewin;commit();return}
+  if(d.addreg){leaveSample();addPlayer(S,d.addreg);settleScores();commit();return}
   if(d.rm){
     if(armed!=='rm-'+d.rm){arm('rm-'+d.rm);render();return}
     armed=null;S.players=S.players.filter(p=>p.id!==d.rm);delete S.strokes[d.rm];delete S.gs[d.rm];delete S.gt[d.rm];
-    S.p3=S.p3.map(w=>w===d.rm?null:w);commit();return}
+    S.p3=S.p3.map(w=>w===d.rm?null:w);delete S.fs[d.rm];if(S.gameWin===d.rm)S.gameWin=null;settleScores();commit();return}
   if(d.player){boardSel=d.player;render();window.scrollTo(0,0);return}
   if(d.closeplayer){boardSel=null;render();return}
   if(d.delnight){
     if(armed!=='del-'+d.delnight){arm('del-'+d.delnight);render();return}
     armed=null;const id=d.delnight;delete HIST[id];saveHist();if(S.night.id===id){S.night.id=null;S.night.date=null}
     if(DB)DB.doc('nights/'+id).delete().catch(()=>{});commit();return}
-  if(d.act==='fresh'){const keep=S.stakes,course=S.course;S=blank([]);S.stakes=keep;S.course=course;S.tab='setup';commit();setTimeout(()=>{const n=$('#newName');n&&n.focus()},0);return}
+  if(d.act==='fresh'){const keep=S.stakes,course=S.course,hcp=S.hcp;S=blank([]);S.stakes=keep;S.hcp=hcp||{};S.course=course;S.tab='setup';commit();setTimeout(()=>{const n=$('#newName');n&&n.focus()},0);return}
   if(d.act==='next'){
     if(!S.gameWin&&armed!=='next'){arm('next');render();return}
     armed=null;finishGame();S.tab='hole';commit();window.scrollTo(0,0);return}
   if(d.act==='night'){
     if(armed!=='night'){arm('night');render();return}
-    armed=null;if(anyScores()&&!S.sample)finishGame();S.night.ended=true;saveNight();S.night={games:[]};S.potIn=0;S.sample=false;S.players.forEach(p=>{S.strokes[p.id]=Array(18).fill(null);S.gs[p.id]=0;S.gt[p.id]=0});S.p3=Array(18).fill(null);S.hole=0;S.gameWin=null;commit();return}
+    armed=null;if(anyScores()&&!S.sample)finishGame();S.night.ended=true;saveNight();S.night={games:[]};S.potIn=0;S.sample=false;S.players.forEach(p=>{S.strokes[p.id]=Array(18).fill(null);S.gs[p.id]=0;S.gt[p.id]=0});S.p3=Array(18).fill(null);S.hole=0;S.gameWin=null;S.fs={};S.auto=false;commit();return}
   if(d.act==='wipe'){
     if(armed!=='wipe'){arm('wipe');render();return}
     armed=null;S=blank([]);S.tab='setup';commit();return}
@@ -804,15 +864,23 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   if(e.target.id!=='addForm')return;e.preventDefault();
   const inp=$('#newName');const n=inp.value.trim();if(!n)return;
-  leaveSample();addPlayer(S,n);commit();const f=$('#newName');f&&f.focus();
+  leaveSample();addPlayer(S,n);settleScores();commit();const f=$('#newName');f&&f.focus();
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(d.name){const p=S.players.find(p=>p.id===d.name);if(p){p.name=t.value.trim()||p.name;commit()}}
+  if(d.name){const p=S.players.find(p=>p.id===d.name);if(p){const was=hcpOf(p.name);p.name=t.value.trim()||p.name;if(S.hcp[avKey(p.name)]==null&&was)S.hcp[avKey(p.name)]=was;settleScores();commit()}}
   if(d.stake){S.stakes[d.stake]=d.stake==='carryP3'?t.checked:d.stake==='mode'?t.value:Math.max(0,+t.value||0);commit()}
 });
 document.addEventListener('input',e=>{
-  const d=e.target.dataset;
+  const t=e.target,d=t.dataset;
+  if(d.fs){
+    const v=t.value.replace(/\D/g,'').slice(0,2);if(v!==t.value)t.value=v;
+    const f=S.fs[d.fs]=S.fs[d.fs]||{};f.v=v===''?null:+v;leaveSample();settleScores();save();refreshResults();
+  }
+});
+document.addEventListener('keydown',e=>{ // Enter goes to the next score
+  if(e.key!=='Enter'||!e.target.dataset||!e.target.dataset.fs)return;e.preventDefault();
+  const L=[...document.querySelectorAll('[data-fs]')],n=L[L.indexOf(e.target)+1];if(n){n.focus();n.select()}else e.target.blur();
 });
 function start(){render();connectStore()}
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start();
